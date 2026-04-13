@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Vampir-Dorf Shooter</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background-color: #000; }
+        #ui { position: absolute; top: 10px; left: 10px; color: white; font-size: 24px; z-index: 100; text-shadow: 2px 2px 4px #000; font-weight: bold; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; margin-left: -10px; margin-top: -10px; color: rgba(255,255,255,0.7); font-size: 24px; text-align: center; line-height: 20px; z-index: 100; pointer-events: none; }
+        #instructions {
+            position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; background-color: rgba(0,0,0,0.8);
+            color: white; z-index: 200; cursor: pointer; text-align: center;
+        }
+        h1 { color: #ff3333; font-size: 48px; margin-bottom: 10px; text-shadow: 2px 2px 0 #000; }
+        p { font-size: 20px; margin: 10px 0; }
+        .back-link { position: absolute; bottom: 20px; left: 20px; color: #888; text-decoration: none; font-size: 16px; z-index: 100; }
+        .back-link:hover { color: white; }
+    </style>
+</head>
+<body>
+    <div id="ui">Krystalle: <span id="crystal-count" style="color: #00ffff;">0</span>/10 | Gesundheit: <span id="health" style="color: #ff3333;">100</span>%</div>
+    <div id="crosshair">+</div>
+    <div id="instructions">
+        <h1>Vampir-Jäger</h1>
+        <p>Sammle 10 Krystalle in dem verlassenen Bergdorf.</p>
+        <p>Aber Vorsicht: Die Vampire haben den Geruch von Blut gewittert!</p>
+        <p style="color: #aaa; font-size: 16px; margin-top: 30px;">[Klicke um zu spielen]</p>
+        <p style="color: #888; font-size: 14px;">Maus = Umschauen | W,A,S,D = Bewegen | Klick = Schießen</p>
+        <a href="index.html" style="color: #fff; margin-top: 20px; text-decoration: underline;">Zurück zur Startseite</a>
+    </div>
+
+    <a href="index.html" class="back-link">← Zurück zu Fux & Löfla</a>
+
+    <!-- Import maps polyfill -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.150.1/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.150.1/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+        let camera, scene, renderer, controls;
+        let objects = [];
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let canJump = false;
+        let prevTime = performance.now();
+        let velocity = new THREE.Vector3();
+        let direction = new THREE.Vector3();
+
+        let crystalsCollected = 0;
+        const totalCrystals = 10;
+        let health = 100;
+        let crystals = [];
+        let vampires = [];
+        let bullets = [];
+        let isGameOver = false;
+
+        const uiCrystals = document.getElementById('crystal-count');
+        const uiHealth = document.getElementById('health');
+        const instructions = document.getElementById('instructions');
+
+        init();
+        animate();
+
+        function init() {
+            camera = new THREE.PerspectiveCamera( 75, window.innerWidth / window.innerHeight, 1, 1000 );
+            camera.position.y = 10;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color( 0x050510 ); // Dark night
+            scene.fog = new THREE.Fog( 0x050510, 10, 300 ); // Spooky fog
+
+            const light = new THREE.HemisphereLight( 0x111122, 0x050510, 0.5 );
+            scene.add( light );
+
+            const dirLight = new THREE.DirectionalLight(0x222255, 0.8);
+            dirLight.position.set( -50, 100, -50 );
+            scene.add(dirLight);
+
+            controls = new PointerLockControls( camera, document.body );
+
+            instructions.addEventListener( 'click', function (event) {
+                if(event.target.tagName !== 'A') {
+                    controls.lock();
+                }
+            });
+
+            controls.addEventListener( 'lock', function () {
+                if(!isGameOver) instructions.style.display = 'none';
+            });
+
+            controls.addEventListener( 'unlock', function () {
+                if(!isGameOver) instructions.style.display = 'flex';
+            });
+
+            scene.add( controls.getObject() );
+
+            const onKeyDown = function ( event ) {
+                if(isGameOver) return;
+                switch ( event.code ) {
+                    case 'ArrowUp': case 'KeyW': moveForward = true; break;
+                    case 'ArrowLeft': case 'KeyA': moveLeft = true; break;
+                    case 'ArrowDown': case 'KeyS': moveBackward = true; break;
+                    case 'ArrowRight': case 'KeyD': moveRight = true; break;
+                    case 'Space': if ( canJump === true ) velocity.y += 250; canJump = false; break;
+                }
+            };
+
+            const onKeyUp = function ( event ) {
+                switch ( event.code ) {
+                    case 'ArrowUp': case 'KeyW': moveForward = false; break;
+                    case 'ArrowLeft': case 'KeyA': moveLeft = false; break;
+                    case 'ArrowDown': case 'KeyS': moveBackward = false; break;
+                    case 'ArrowRight': case 'KeyD': moveRight = false; break;
+                }
+            };
+
+            document.addEventListener( 'keydown', onKeyDown );
+            document.addEventListener( 'keyup', onKeyUp );
+            document.addEventListener( 'mousedown', shoot );
+
+            // Ground
+            let floorGeometry = new THREE.PlaneGeometry( 1000, 1000, 50, 50 );
+            floorGeometry.rotateX( - Math.PI / 2 );
+
+            let position = floorGeometry.attributes.position;
+            for ( let i = 0, l = position.count; i < l; i ++ ) {
+                position.setY(i, Math.random() * 2 - 1);
+            }
+
+            const floorMaterial = new THREE.MeshStandardMaterial( { color: 0x112211, roughness: 1 } );
+            const floor = new THREE.Mesh( floorGeometry, floorMaterial );
+            scene.add( floor );
+
+            buildEnvironment();
+            spawnCrystals();
+            spawnVampires();
+
+            renderer = new THREE.WebGLRenderer( { antialias: true } );
+            renderer.setPixelRatio( window.devicePixelRatio );
+            renderer.setSize( window.innerWidth, window.innerHeight );
+            document.body.appendChild( renderer.domElement );
+
+            window.addEventListener( 'resize', onWindowResize );
+        }
+
+        function buildEnvironment() {
+            // Mountains (Border)
+            const mountainGeo = new THREE.ConeGeometry( 80, 200, 5 );
+            const mountainMat = new THREE.MeshStandardMaterial( { color: 0x111111, roughness: 1 } );
+
+            for(let i=0; i<60; i++) {
+                const angle = (i / 60) * Math.PI * 2;
+                const radius = 350 + Math.random() * 50;
+                const m = new THREE.Mesh(mountainGeo, mountainMat);
+                m.position.set(Math.cos(angle)*radius, 90, Math.sin(angle)*radius);
+                m.rotation.y = Math.random() * Math.PI;
+                scene.add(m);
+            }
+
+            // Forest (Trees)
+            const trunkGeo = new THREE.CylinderGeometry( 2, 3, 20, 5 );
+            const trunkMat = new THREE.MeshStandardMaterial( { color: 0x221100 } );
+            const leavesGeo = new THREE.ConeGeometry( 12, 35, 5 );
+            const leavesMat = new THREE.MeshStandardMaterial( { color: 0x052205 } );
+
+            for(let i=0; i<200; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 100 + Math.random() * 230;
+
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                trunk.position.y = 10;
+                const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+                leaves.position.y = 25;
+                tree.add(trunk);
+                tree.add(leaves);
+
+                tree.position.set(Math.cos(angle)*radius, 0, Math.sin(angle)*radius);
+                scene.add(tree);
+            }
+
+            // Village Houses
+            const houseMat = new THREE.MeshStandardMaterial( { color: 0x333333, roughness: 0.9 } );
+            const roofMat = new THREE.MeshStandardMaterial( { color: 0x220505 } );
+
+            for(let i=0; i<20; i++) {
+                let x = (Math.random() - 0.5) * 180;
+                let z = (Math.random() - 0.5) * 180;
+
+                if(Math.abs(x) < 40 && Math.abs(z) < 40) {
+                    x += 60 * Math.sign(x);
+                    z += 60 * Math.sign(z);
+                }
+
+                const width = 15 + Math.random() * 10;
+                const depth = 15 + Math.random() * 10;
+                const height = 12 + Math.random() * 8;
+
+                const houseGeo = new THREE.BoxGeometry(width, height, depth);
+                const house = new THREE.Mesh(houseGeo, houseMat);
+                house.position.set(x, height/2, z);
+                scene.add(house);
+
+                const roofGeo = new THREE.ConeGeometry(Math.max(width, depth)*0.8, 12, 4);
+                const roof = new THREE.Mesh(roofGeo, roofMat);
+                roof.position.set(x, height + 6, z);
+                roof.rotation.y = Math.PI / 4;
+                scene.add(roof);
+            }
+        }
+
+        function spawnCrystals() {
+            const crystalGeo = new THREE.OctahedronGeometry( 2, 0 );
+            const crystalMat = new THREE.MeshStandardMaterial( {
+                color: 0x00ffff, emissive: 0x005555, roughness: 0.2, metalness: 0.8
+            } );
+
+            for(let i=0; i<totalCrystals; i++) {
+                const c = new THREE.Mesh(crystalGeo, crystalMat);
+                let x = (Math.random() - 0.5) * 250;
+                let z = (Math.random() - 0.5) * 250;
+                c.position.set(x, 4, z);
+                scene.add(c);
+
+                const l = new THREE.PointLight(0x00ffff, 1, 15);
+                c.add(l);
+
+                crystals.push(c);
+            }
+        }
+
+        function spawnVampires() {
+            for(let i=0; i<6; i++) {
+                spawnOneVampire(true);
+            }
+        }
+
+        function shoot() {
+            if(!controls.isLocked || isGameOver) return;
+
+            const bulletGeo = new THREE.SphereGeometry(0.3, 4, 4);
+            const bulletMat = new THREE.MeshBasicMaterial({color: 0xffff00});
+            const bullet = new THREE.Mesh(bulletGeo, bulletMat);
+
+            bullet.position.copy(controls.getObject().position);
+
+            const dir = new THREE.Vector3();
+            camera.getWorldDirection(dir);
+
+            bullet.userData = { direction: dir, distance: 0, maxDistance: 200, speed: 400 };
+
+            scene.add(bullet);
+            bullets.push(bullet);
+
+            camera.rotation.x += 0.02; // recoil
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize( window.innerWidth, window.innerHeight );
+        }
+
+        function animate() {
+            requestAnimationFrame( animate );
+
+            const time = performance.now();
+            const delta = Math.min(( time - prevTime ) / 1000, 0.1);
+
+            if ( controls.isLocked === true && !isGameOver) {
+
+                velocity.x -= velocity.x * 8.0 * delta;
+                velocity.z -= velocity.z * 8.0 * delta;
+                velocity.y -= 9.8 * 60.0 * delta;
+
+                direction.z = Number( moveForward ) - Number( moveBackward );
+                direction.x = Number( moveRight ) - Number( moveLeft );
+                direction.normalize();
+
+                if ( moveForward || moveBackward ) velocity.z -= direction.z * 300.0 * delta;
+                if ( moveLeft || moveRight ) velocity.x -= direction.x * 300.0 * delta;
+
+                controls.moveRight( - velocity.x * delta );
+                controls.moveForward( - velocity.z * delta );
+
+                const playerPos = controls.getObject().position;
+
+                if(playerPos.x > 300) playerPos.x = 300;
+                if(playerPos.x < -300) playerPos.x = -300;
+                if(playerPos.z > 300) playerPos.z = 300;
+                if(playerPos.z < -300) playerPos.z = -300;
+
+                controls.getObject().position.y += ( velocity.y * delta );
+                if ( controls.getObject().position.y < 10 ) {
+                    velocity.y = 0;
+                    controls.getObject().position.y = 10;
+                    canJump = true;
+                }
+
+                // Crystals logic
+                for(let i=crystals.length-1; i>=0; i--) {
+                    let c = crystals[i];
+                    c.rotation.y += 2 * delta;
+                    c.rotation.x += 1 * delta;
+                    c.position.y = 4 + Math.sin(time/300) * 1.5;
+
+                    if(playerPos.distanceTo(c.position) < 8) {
+                        scene.remove(c);
+                        crystals.splice(i, 1);
+                        crystalsCollected++;
+                        uiCrystals.innerText = crystalsCollected;
+
+                        if(crystalsCollected >= totalCrystals) {
+                            gameOver(true);
+                        }
+                    }
+                }
+
+                // Vampires logic
+                for(let i=vampires.length-1; i>=0; i--) {
+                    let v = vampires[i];
+                    const target = playerPos.clone();
+                    target.y = v.position.y;
+                    v.lookAt(target);
+
+                    const dist = v.position.distanceTo(playerPos);
+                    if(dist < 150) {
+                        const moveDir = target.sub(v.position).normalize();
+                        v.position.add(moveDir.multiplyScalar(v.userData.speed * delta));
+                    }
+
+                    if(dist < 8) {
+                        health -= 25 * delta;
+                        uiHealth.innerText = Math.max(0, Math.floor(health));
+                        if(health <= 0) {
+                            gameOver(false);
+                        }
+                    }
+                }
+
+                // Bullets logic
+                for(let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    const move = b.userData.direction.clone().multiplyScalar(b.userData.speed * delta);
+                    b.position.add(move);
+                    b.userData.distance += move.length();
+
+                    let hit = false;
+                    for(let j = vampires.length - 1; j >= 0; j--) {
+                        const v = vampires[j];
+                        if(b.position.distanceTo(v.position.clone().add(new THREE.Vector3(0,8,0))) < 6) {
+                            hit = true;
+                            v.userData.health--;
+
+                            // Flash red
+                            v.children[0].material.color.setHex(0xff0000);
+                            setTimeout(() => { if(v) v.children[0].material.color.setHex(0x000000); }, 100);
+
+                            if(v.userData.health <= 0) {
+                                scene.remove(v);
+                                vampires.splice(j, 1);
+                                setTimeout(() => spawnOneVampire(false), 2000);
+                            }
+                            break;
+                        }
+                    }
+
+                    if(hit || b.userData.distance > b.userData.maxDistance) {
+                        scene.remove(b);
+                        bullets.splice(i, 1);
+                    }
+                }
+            }
+
+            prevTime = time;
+            renderer.render( scene, camera );
+        }
+
+        function gameOver(win) {
+            isGameOver = true;
+            document.exitPointerLock();
+            instructions.style.display = 'flex';
+            if(win) {
+                instructions.innerHTML = '<h1>GEWONNEN!</h1><p>Du hast alle Krystalle gesammelt und überlebt!</p><br><a href="index.html" style="color:#fff; text-decoration:underline;">Zurück zur Startseite</a><p style="margin-top:20px; font-size:14px; cursor:pointer;" onclick="location.reload()">Nochmal spielen</p>';
+            } else {
+                instructions.innerHTML = '<h1>GESTORBEN!</h1><p>Die Vampire haben dich ausgesaugt...</p><br><a href="index.html" style="color:#fff; text-decoration:underline;">Zurück zur Startseite</a><p style="margin-top:20px; font-size:14px; cursor:pointer;" onclick="location.reload()">Nochmal spielen</p>';
+            }
+        }
+
+        function spawnOneVampire(far) {
+            const v = new THREE.Group();
+
+            const bodyMat = new THREE.MeshStandardMaterial( { color: 0x000000 } );
+            const body = new THREE.Mesh(new THREE.CylinderGeometry( 2.5, 2.5, 14, 8 ), bodyMat);
+            body.position.y = 7;
+
+            const headMat = new THREE.MeshStandardMaterial( { color: 0xdddddd } );
+            const head = new THREE.Mesh(new THREE.SphereGeometry( 2.5, 8, 8 ), headMat);
+            head.position.y = 16;
+
+            const eyesMat = new THREE.MeshStandardMaterial( { color: 0xff0000, emissive: 0xff0000 } );
+            const eyes = new THREE.Mesh(new THREE.BoxGeometry( 3, 1, 2 ), eyesMat);
+            eyes.position.set(0, 16, 1.8);
+
+            v.add(body);
+            v.add(head);
+            v.add(eyes);
+
+            let angle = Math.random() * Math.PI * 2;
+            let radius = far ? (150 + Math.random() * 100) : (80 + Math.random() * 50);
+
+            // If player exists, spawn relative to player
+            if(controls && !far) {
+                let p = controls.getObject().position;
+                v.position.set(p.x + Math.cos(angle)*radius, 0, p.z + Math.sin(angle)*radius);
+            } else {
+                v.position.set(Math.cos(angle)*radius, 0, Math.sin(angle)*radius);
+            }
+
+            v.userData = { health: 3, speed: 25 + Math.random() * 15 };
+
+            scene.add(v);
+            vampires.push(v);
+        }
+    </script>
+</body>
+</html>
