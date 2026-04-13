@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realisierte Projekte - Fux & Löfla</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header style="height: auto; padding-bottom: 20px; background-color: #000000;">
+        <nav>
+            <div class="logo-container">
+                <img src="logo.png" alt="Logo Fux & Löfla" class="logo">
+            </div>
+            
+            <div class="brand">
+                <h1>Fux & Löfla</h1>
+                <h2>Professionelle Arbeitsvermeidung</h2>
+            </div>
+            <ul>
+                <li><a href="index.html#rechts-beratung">Rechts-Beratung</a></li>
+                <li><a href="index.html#consulting">Consulting</a></li>
+                <li><a href="#">Realisierte Projekte</a></li>
+                <li><a href="index.html#trauerberatung">Trauerberatung</a></li>
+                <li><a href="index.html#arbeitsvermeidung">Arbeitsvermeidung</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="projekte-detail">
+            <h3>Unsere realisierten Projekte</h3>
+            <p>Hier findet sich eine detaillierte Auflistung aller erfolgreichen Maßnahmen zur professionellen Arbeitsvermeidung.</p>
+            
+<div style="background-color: #1a1a1a; padding: 25px; border-radius: 8px; margin-bottom: 30px;">
+    <h4 style="color: #ffffff; margin-top: 0; font-size: 1.5em;">Tiefbauprojekt: Grand Canyon</h4>
+    
+    <div class="slideshow-container">
+        <div class="mySlides">
+            <img src="GrandCanyon1.png" style="width:100%">
+            <div class="caption">Feierliche Eröffnung des fertigen Grand Canyons</div>
+        </div>
+
+        <div class="mySlides">
+            <img src="GrandCanyon2.png" style="width:100%">
+            <div class="caption">Vertiefungsarbeiten - Strategische Tiefe</div>
+        </div>
+
+        <div class="mySlides">
+            <img src="GrandCanyon3.png" style="width:100%">
+            <div class="caption">Wenn die Bauarbeiter nicht mehr weiter wissen, packen wir auch mal selber an.</div>
+        </div>
+
+        <a class="prev" onclick="plusSlides(-1)">&#10094;</a>
+        <a class="next" onclick="plusSlides(1)">&#10095;</a>
+    </div>
+    <div class="ba-slider-container">
+    <img src="GrandCanyon_nachher.png" alt="Nachher" class="ba-nachher-image">
+    <div class="ba-overlay-container">
+        <img src="GrandCanyon_vorher.png" alt="Vorher" class="ba-vorher-image">
+    </div>
+    <input type="range" min="0" max="100" value="50" class="ba-slider-input" id="gcSlider">
+    <div class="ba-divider" id="gcDivider">
+        <div class="ba-handle"></div>
+    </div>
+</div>
+
+<script>
+    const gcSlider = document.getElementById("gcSlider");
+    const gcOverlay = gcSlider.previousElementSibling;
+    const gcDivider = document.getElementById("gcDivider");
+
+    gcSlider.addEventListener("input", (e) => {
+        const v = e.target.value + "%";
+        gcOverlay.style.width = v;
+        gcDivider.style.left = v;
+    });
+</script>
+
+<script>
+    const gcSlider = document.getElementById("gcSlider");
+    const gcOverlay = gcSlider.previousElementSibling;
+    const gcDivider = document.getElementById("gcDivider");
+
+    gcSlider.addEventListener("input", (e) => {
+        const v = e.target.value + "%";
+        gcOverlay.style.width = v;
+        gcDivider.style.left = v;
+    });
+</script>
+
+    <p>Implementierung einer 45-minütigen systemgestützten Abwesenheitssimulation in Großraumbüros. Effizienzsteigerung der Pausenzeiten um 300%.</p>
+</div>
+
+            <div style="background-color: #1a1a1a; padding: 25px; border-radius: 8px; margin-bottom: 30px;">
+                <h4 style="color: #ffffff; margin-top: 0; font-size: 1.5em;">Projekt Beta: Meeting-Deflektor 3000</h4>
+                <p>Strategische Umstrukturierung von Kalendereinladungen. Reduktion von sinnlosen Präsenzterminen in der Führungsebene um 80% durch automatisierte Termin-Kollisionen.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+let slideIndex = 1;
+showSlides(slideIndex);
+
+function plusSlides(n) {
+  showSlides(slideIndex += n);
+}
+
+function showSlides(n) {
+  let i;
+  let slides = document.getElementsByClassName("mySlides");
+  if (n > slides.length) {slideIndex = 1}    
+  if (n < 1) {slideIndex = slides.length}
+  for (i = 0; i < slides.length; i++) {
+    slides[i].style.display = "none";  
+  }
+  slides[slideIndex-1].style.display = "block";  
+}
+</script>
+
+</body>
+</html>
