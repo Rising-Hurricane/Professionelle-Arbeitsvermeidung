@@ -303,3 +303,161 @@ section p {
     color: black;
     font-weight: bold;
 }
+
+/* --- Fancy Project Styles --- */
+
+/* Animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in-up {
+    animation: fadeInUp 0.8s ease-out forwards;
+}
+
+/* Project Cards */
+.project-card {
+    background: linear-gradient(145deg, #161616, #222);
+    padding: 30px;
+    border-radius: 12px;
+    margin-bottom: 40px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border: 1px solid #333;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.project-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 70%);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+}
+
+.project-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(100, 100, 255, 0.1);
+    border-color: #444;
+}
+
+.project-card:hover::before {
+    opacity: 1;
+}
+
+/* Flashy Titles */
+.project-title {
+    margin-top: 0;
+    font-size: 1.8em;
+    background: linear-gradient(90deg, #fff, #aaa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 10px rgba(255, 255, 255, 0.1);
+    margin-bottom: 20px;
+}
+
+#projekte-detail h3 {
+    font-size: 2.5em;
+    background: linear-gradient(45deg, #ff00cc, #3333ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    border-bottom: none;
+    text-align: center;
+    margin-bottom: 10px;
+    padding-bottom: 0;
+}
+
+#projekte-detail > p {
+    text-align: center;
+    font-size: 1.1em;
+    color: #999;
+    margin-bottom: 40px;
+}
+
+/* Slideshow Enhancements */
+.slideshow-container {
+    border-radius: 12px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    border: 1px solid #333;
+}
+
+.mySlides {
+    border-radius: 12px;
+}
+
+.caption {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+    padding: 20px 15px 10px;
+    font-size: 1em;
+    letter-spacing: 0.5px;
+}
+
+/* Glassmorphism Next/Prev Buttons */
+.prev, .next {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    margin: -20px 10px 0 10px;
+}
+
+.prev:hover, .next:hover {
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+}
+
+/* Slideshow Fade Animation */
+.fade {
+  animation-name: fade;
+  animation-duration: 1.5s;
+}
+
+@keyframes fade {
+  from {opacity: .4}
+  to {opacity: 1}
+}
+
+/* Before/After Slider Enhancements */
+.ba-slider-container {
+    border: 1px solid #444;
+    border-radius: 12px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+}
+
+.ba-divider {
+    background: #fff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(0, 200, 255, 0.5);
+    width: 3px;
+}
+
+.ba-handle {
+    background: #fff;
+    border: 2px solid #000;
+    box-shadow: 0 0 15px rgba(255,255,255,0.8), inset 0 0 5px rgba(0,0,0,0.5);
+    transition: transform 0.2s ease;
+}
+
+.ba-slider-container:hover .ba-handle {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(255,255,255,1), inset 0 0 5px rgba(0,0,0,0.5);
+}
